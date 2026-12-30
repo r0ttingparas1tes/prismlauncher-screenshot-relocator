@@ -1,47 +1,58 @@
+import shutil
 from pathlib import Path
 
 INSTANCES_DIR = Path(__file__).absolute().parent
 
 
+def move_screenshot(screenshot: Path, pictures: Path, instance: str) -> None:
+    before, _, after = screenshot.stem.rpartition("_")
+    if after.isdigit():
+        base = before
+    else:
+        base = screenshot.stem
+
+    target = pictures / screenshot.name
+    counter = 2
+    while target.exists():
+        target = pictures / f"{base}_{counter}{screenshot.suffix}"
+        counter += 1
+
+    try:
+        shutil.move(screenshot, target)
+        if target.name == screenshot.name:
+            print(f"[{instance}] moved {screenshot.name}")
+        else:
+            print(f"[{instance}] moved {screenshot.name} as {target.name}")
+
+    except OSError as e:
+        print(f"Could not move {screenshot.name}, {e}")
+
+
 def main():
-    for directory in INSTANCES_DIR.iterdir():
-        if directory.is_dir():
-            print(f"Hello, world from {dir}")
+    # TODO: Replace pictures_directory hardcoded path to a function that detects os and library
+    pictures_directory = Path.home() / "Pictures" / "Minecraft"
+    pictures_directory.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+    for instance in INSTANCES_DIR.iterdir():
+        if not (instance / "instance.cfg").exists():
+            continue
+        print(f"Found instance {instance.name}.")
+
+        screenshots_dir = instance / "minecraft" / "screenshots"
+        if not screenshots_dir.exists():
+            print(f"No screenshot folder found in {instance.name}, skipping...")
+            continue
+
+        if not any(screenshots_dir.iterdir()):
+            print(f"Screenshots folder empty in {instance.name}, skipping...")
+            continue
+
+        for file in list(screenshots_dir.iterdir()):
+            if file.is_file() and file.suffix == ".png":
+                move_screenshot(file, pictures_directory, instance.name)
 
 
 if __name__ == "__main__":
     main()
-
-"""
-PSEUDOCODE:
-
-main:
-set target to return of locate_pictures_dir() 
-# later addition, termporary is ~/Pictures/minecraft-screenshots/
-
-for each instance in INSTANCES_DIR.iterdir():
-    check if not instance.cfg exists:
-        continue
-    check if not screenshots folders exist:
-        continue
-
-    for each file in instance/minecraft/screenshot.iterdir():
-        if is file and png:
-            move_screenshot(file, target)
-
-move_screenshot(screenshot, target):
-    get screenshot
-    if screenshot.name exists on target:
-        reename name(N)
-    mv screenshot
-
-locate_pictures_dir():
-check windows or linux
-if windows:
-    target = get_library_windows()
-elif linux:
-    target = get_library_linux()
-else:
-    target fallback will use INSTANCES_DIR/moved_screenshots
-    
-"""
