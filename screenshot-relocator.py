@@ -35,7 +35,7 @@ def main():
         parents=True,
         exist_ok=True,
     )
-    for instance in INSTANCES_DIR.iterdir():
+    for instance in sorted(INSTANCES_DIR.iterdir()):
         if not (instance / "instance.cfg").exists():
             continue
         print(f"Found instance {instance.name}.")
@@ -45,11 +45,13 @@ def main():
             print(f"No screenshot folder found in {instance.name}, skipping...")
             continue
 
-        if not any(screenshots_dir.iterdir()):
+        files = list(screenshots_dir.iterdir())
+
+        if not files:
             print(f"Screenshots folder empty in {instance.name}, skipping...")
             continue
 
-        for file in list(screenshots_dir.iterdir()):
+        for file in files:
             if file.is_file() and file.suffix == ".png":
                 move_screenshot(file, pictures_directory, instance.name)
 
